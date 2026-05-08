@@ -1,4 +1,11 @@
 import OpenAI from "openai";
+import { readFileSync } from 'fs'
+
+const read = (path : string):string => {
+  let response = readFileSync(path,{encoding : 'utf8',flag : 'r'})
+  return response
+}
+
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -17,7 +24,7 @@ async function main() {
     apiKey: apiKey,
     baseURL: baseURL,
   });
-  
+
   const response = await client.chat.completions.create({
     model: "anthropic/claude-haiku-4.5",
     messages: [{ role: "user", content: prompt }],
@@ -46,10 +53,23 @@ async function main() {
     throw new Error("no choices in response");
   }
 
+  if(response.choices[0].message.tool_calls?.length === 0  ){
+    console.log(response.choices[0].message.content);
+  }
+  else{
+    const tool_calls = response.choices[0].message.tool_calls ?? []
+    for (let tools of tool_calls){
+      if(tools.type === "function"){
+        if(tools.function.name == "read"){
+          console.log(read(JSON.parse(tools.function.arguments)["file_path"]))
+        }
+      }
+    }
+  }
   // You can use print statements as follows for debugging, they'll be visible when running tests.
   console.error("Logs from your program will appear here!");
 
-  console.log(response.choices[0].message.content);
+  
 }
 
 main();
