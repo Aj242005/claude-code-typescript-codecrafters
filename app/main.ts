@@ -57,10 +57,12 @@ async function main() {
     
     messageBuffer.push({
         role : "assistant" ,
-        content : response.choices[0].message.content
+        content : response.choices[0].message.content,
+        tool_calls : response.choices[0].message.tool_calls
     })
 
     if(response.choices[0].message.tool_calls == undefined || response.choices[0].message.tool_calls.length == 0  ){
+      console.log(messageBuffer[messageBuffer.length - 1].content)
       break;
     }
     else{
