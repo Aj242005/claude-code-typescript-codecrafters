@@ -1,12 +1,20 @@
 import OpenAI from "openai";
-import { readFileSync } from 'fs'
+import { readFileSync, writeFileSync } from "fs";
 import type { ChatCompletionMessageParam } from "openai/resources";
+import { config } from "dotenv";
+config();
 
-const read = (path : string):string => {
-  let response = readFileSync(path,{encoding : 'utf8',flag : 'r'})
-  return response
-}
+const read = (path: string): string => {
+  let response = readFileSync(path, { encoding: "utf8", flag: "r" });
+  return response;
+};
+const write = (path: string, content: string) => {
+  let response = writeFileSync(path, content, {
+    encoding: "utf8",
+  });
 
+  return response; // obv it is void
+};
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -25,8 +33,10 @@ async function main() {
     apiKey: apiKey,
     baseURL: baseURL,
   });
-  let messageBuffer: ChatCompletionMessageParam[] = [{ role: "user", content: prompt }];
-  while(true){
+  let messageBuffer: ChatCompletionMessageParam[] = [
+    { role: "user", content: prompt },
+  ];
+  while (true) {
     const response = await client.chat.completions.create({
       model: "anthropic/claude-haiku-4.5",
       messages: messageBuffer,
@@ -48,44 +58,71 @@ async function main() {
             },
           },
         },
+        {
+          type: "function",
+          function: {
+            name: "Write",
+            description: "Write content to a file",
+            parameters: {
+              type: "object",
+              required: ["file_path", "content"],
+              properties: {
+                file_path: {
+                  type: "string",
+                  description: "The path of the file to write to",
+                },
+                content: {
+                  type: "string",
+                  description: "The content to write to the file",
+                },
+              },
+            },
+          },
+        },
       ],
     });
-    
+
     if (!response.choices || response.choices.length === 0) {
       throw new Error("no choices in response");
     }
-    
-    messageBuffer.push({
-        role : "assistant" ,
-        content : response.choices[0].message.content,
-        tool_calls : response.choices[0].message.tool_calls
-    })
 
-    if(response.choices[0].message.tool_calls == undefined || response.choices[0].message.tool_calls.length == 0  ){
-      console.log(messageBuffer[messageBuffer.length - 1].content)
+    messageBuffer.push({
+      role: "assistant",
+      content: response.choices[0].message.content,
+      tool_calls: response.choices[0].message.tool_calls,
+    });
+
+    if (
+      response.choices[0].message.tool_calls == undefined ||
+      response.choices[0].message.tool_calls.length == 0
+    ) {
+      console.log(messageBuffer[messageBuffer.length - 1].content);
       break;
-    }
-    else{
-      const tool_calls = response.choices[0].message.tool_calls ?? []
-      for (let tools of tool_calls){
-        if(tools.type === "function"){
-          if(tools.function.name.toLowerCase() == "read"){
-            messageBuffer.push(
-              {
-                role : "tool",
-                tool_call_id : tools.id,
-                content : read(JSON.parse(tools.function.arguments)["file_path"])
-              }
-            )
+    } else {
+      const tool_calls = response.choices[0].message.tool_calls ?? [];
+      for (let tools of tool_calls) {
+        if (tools.type === "function") {
+          if (tools.function.name.toLowerCase() == "read") {
+            messageBuffer.push({
+              role: "tool",
+              tool_call_id: tools.id,
+              content: read(JSON.parse(tools.function.arguments)["file_path"]),
+            });
+          }
+          else if(tools.function.name.toLowerCase() == "write"){
+            let parsedRes = JSON.parse(tools.function.arguments);
+            messageBuffer.push({
+              role : "tool",
+              tool_call_id : tools.id,
+              content : write(parsedRes["file_path"],parsedRes["content"]) ?? `Written the content to the file ${parsedRes["file_path"]}`
+            })
           }
         }
       }
     }
-    
+
     console.error("Logs from your program will appear here!");
   }
-
-  
 }
 
 main();

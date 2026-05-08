@@ -6,6 +6,7 @@
     "dev": "bun run app/main.ts"
   },
   "dependencies": {
+    "dotenv": "^17.4.2",
     "openai": "^6.16.0"
   },
   "devDependencies": {
