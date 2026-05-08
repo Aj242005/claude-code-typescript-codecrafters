@@ -60,7 +60,7 @@ async function main() {
     const tool_calls = response.choices[0].message.tool_calls ?? []
     for (let tools of tool_calls){
       if(tools.type === "function"){
-        if(tools.function.name == "read"){
+        if(tools.function.name.toLowerCase() == "read"){
           console.log(read(JSON.parse(tools.function.arguments)["file_path"]))
         }
       }
