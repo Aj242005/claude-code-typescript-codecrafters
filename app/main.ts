@@ -53,7 +53,7 @@ async function main() {
     throw new Error("no choices in response");
   }
 
-  if(response.choices[0].message.tool_calls?.length == 0  ){
+  if(response.choices[0].message.tool_calls == undefined || response.choices[0].message.tool_calls.length == 0  ){
     console.log(response.choices[0].message.content);
   }
   else{
