@@ -1,11 +1,14 @@
 import OpenAI from "openai";
 import { readFileSync, writeFileSync } from "fs";
 import type { ChatCompletionMessageParam } from "openai/resources";
+import { execSync } from 'child_process'
+import { compileFunction } from "vm";
 
 const read = (path: string): string => {
   let response = readFileSync(path, { encoding: "utf8", flag: "r" });
   return response;
 };
+
 const write = (path: string, content: string) => {
   let response = writeFileSync(path, content, {
     encoding: "utf8",
@@ -13,6 +16,12 @@ const write = (path: string, content: string) => {
 
   return response; // obv it is void
 };
+
+const runBash = (command : string):string => {
+  return execSync(command,{
+    encoding : "utf8"
+  })
+}
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -77,6 +86,23 @@ async function main() {
             },
           },
         },
+        {
+          type: "function",
+          function: {
+            name: "Bash",
+            description: "Execute a shell command",
+            parameters: {
+              type: "object",
+              required: ["command"],
+              properties: {
+                command: {
+                  type: "string",
+                  description: "The command to execute",
+                },
+              },
+            },
+          },
+        },
       ],
     });
 
@@ -106,14 +132,22 @@ async function main() {
               tool_call_id: tools.id,
               content: read(JSON.parse(tools.function.arguments)["file_path"]),
             });
-          }
-          else if(tools.function.name.toLowerCase() == "write"){
+          } 
+          else if (tools.function.name.toLowerCase() == "write") {
             let parsedRes = JSON.parse(tools.function.arguments);
-            write(parsedRes["file_path"],parsedRes["content"]) 
+            write(parsedRes["file_path"], parsedRes["content"]);
+            messageBuffer.push({
+              role: "tool",
+              tool_call_id: tools.id,
+              content: `Written the content to the file ${parsedRes["file_path"]}`,
+            });
+          } 
+          else if (tools.function.name.toLowerCase() == "bash" ){
+            let command = JSON.parse(tools.function.arguments)["command"];
             messageBuffer.push({
               role : "tool",
               tool_call_id : tools.id,
-              content : `Written the content to the file ${parsedRes["file_path"]}`
+              content : runBash( command ) ?? `Executed ${command} on the termimal`
             })
           }
         }
