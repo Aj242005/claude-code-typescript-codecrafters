@@ -109,10 +109,11 @@ async function main() {
           }
           else if(tools.function.name.toLowerCase() == "write"){
             let parsedRes = JSON.parse(tools.function.arguments);
+            write(parsedRes["file_path"],parsedRes["content"]) 
             messageBuffer.push({
               role : "tool",
               tool_call_id : tools.id,
-              content : write(parsedRes["file_path"],parsedRes["content"]) ?? `Written the content to the file ${parsedRes["file_path"]}`
+              content : `Written the content to the file ${parsedRes["file_path"]}`
             })
           }
         }
