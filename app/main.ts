@@ -1,8 +1,6 @@
 import OpenAI from "openai";
 import { readFileSync, writeFileSync } from "fs";
 import type { ChatCompletionMessageParam } from "openai/resources";
-import { config } from "dotenv";
-config();
 
 const read = (path: string): string => {
   let response = readFileSync(path, { encoding: "utf8", flag: "r" });
@@ -120,8 +118,6 @@ async function main() {
         }
       }
     }
-
-    console.error("Logs from your program will appear here!");
   }
 }
 
